@@ -85,9 +85,8 @@ std::size_t MemoryBuffer::Seek(std::size_t start, std::size_t delta)
     const std::size_t dataSize = m_Data.size();
 
     // is offset out of bounds?
-    if (m_Offset >= dataSize)
-        // extend data buffer to be able to contain data up to the offset
-        m_Data.resize((m_Offset + 1) - dataSize);
+    if (m_Offset > dataSize)
+        m_Offset = dataSize;
 
     return m_Offset;
 }
@@ -151,18 +150,15 @@ std::size_t MemoryBuffer::Write(const void* pBuffer, std::size_t length)
     // is end offset out of bounds?
     if (endOffset > dataSize)
         // extend buffer to contain new data to write
-        m_Data.resize(endOffset - dataSize);
-
-    // calculate length to copy
-    const std::size_t lengthToCopy = endOffset - m_Offset;
+        m_Data.resize(endOffset);
 
     // copy buffer content to destination
-    std::memcpy(&m_Data[m_Offset], pBuffer, lengthToCopy);
+    std::memcpy(&m_Data[m_Offset], pBuffer, length);
 
     // update offset position
     m_Offset = endOffset;
 
-    return lengthToCopy;
+    return length;
 }
 //---------------------------------------------------------------------------
 std::string MemoryBuffer::ToStr()
