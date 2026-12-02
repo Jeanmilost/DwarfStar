@@ -110,7 +110,7 @@ namespace Nebulus
 
         private:
             float                      m_xPos                     = 0.0f;
-            float                      m_yPos                     = 0.0f;
+            float                      m_yPos                     = 2.0f;
             float                      m_zPos                     = 0.0f;
             float                      m_Distance                 = 1.4f;
             float                      m_Angle                    = 0.0f;

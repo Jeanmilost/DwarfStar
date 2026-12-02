@@ -125,22 +125,10 @@ class Main
         Nebulus::Platforms*           m_pPlatforms       = nullptr;
         Nebulus::Water*               m_pWater           = nullptr;
         Nebulus::Player*              m_pPlayer          = nullptr;
-        /*REM
-        float m_PlayerShift = 0.25f; // player
-        float                         m_xPos             =  0.0f; // player
-        float                         m_yPos             =  0.0f; // player
-        float                         m_zPos             =  0.0f; // player
-        float                         m_Distance         =  1.4f; // player
-        float                         m_Angle            =  0.0f; // player?
-        float m_Gravity = 0.0025f; // player
-        float                         m_Velocity         =  0.001f; // player
-        float                         m_WalkOffset       =  1.0f; // player
-        bool                          m_Walking          =  false;
-        */
-        bool                          m_ShowSkeleton     =  false;
-        bool                          m_OldShowSkeleton  =  false;
-        bool                          m_ShowColliders    =  false;
-        bool                          m_OldShowColliders =  false;
+        bool                          m_ShowSkeleton     = false;
+        bool                          m_OldShowSkeleton  = false;
+        bool                          m_ShowColliders    = false;
+        bool                          m_OldShowColliders = false;
 
         /**
         * Loads a texture for an item
@@ -163,20 +151,6 @@ class Main
         *@param is32bit - if true, the texture is a 32 bit texture
         */
         DWF_Model::Texture* OnLoadTowerTexture(const std::string& textureName, bool is32bit);
-
-        /**
-        * Called when a new frame is calculated in an animation
-        *@param pAnim - the animation for which the frame is calculated
-        *@param pAnimDesc - animation description
-        */
-        //REM void OnFrame(const DWF_Scene::SceneItem_AnimAsset* pAnim, const DWF_Scene::SceneItem_AnimAsset::IAnimDesc* pAnimDesc);
-
-        /**
-        * Called when an animation end is reached
-        *@param pAnim - the animation for which the end was reached
-        *@param pAnimDesc - animation description
-        */
-        //REM void OnEndReached(const DWF_Scene::SceneItem_AnimAsset* pAnim, const DWF_Scene::SceneItem_AnimAsset::IAnimDesc* pAnimDesc);
 
         /**
         * Called when a scene physics should be updated

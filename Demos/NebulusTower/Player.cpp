@@ -222,7 +222,7 @@ void Player::Animate(const DWF_Scene::Scene* pScene, double elapsedTime)
         m_Walking = false;
 
     // set the camera position
-    pArcballItem->SetPos(DWF_Math::Vector3F(m_xPos, m_yPos, m_zPos));
+    pArcballItem->SetPos(DWF_Math::Vector3F(m_xPos, -m_yPos, m_zPos));
     pArcballItem->SetY(m_Angle);
 
     // calculate the player position
