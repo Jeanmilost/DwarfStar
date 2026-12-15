@@ -89,13 +89,18 @@ void Capsule_Collider::SetCapsule(float radius, float yTop, float yBottom, bool 
 //---------------------------------------------------------------------------
 DWF_Math::Vector3F Capsule_Collider::Support(const DWF_Math::Vector3F& dir) const
 {
-    // find support in model space
-    const DWF_Math::Vector3F invDir = m_InvMatRS.Transform(dir);
+    // calculate the two internal spheres exact centers in local space
+    DWF_Math::Vector3F localTop   (0.0f, m_Capsule.m_Top.m_Y    - m_Capsule.m_Radius, 0.0f);
+    DWF_Math::Vector3F localBottom(0.0f, m_Capsule.m_Bottom.m_Y + m_Capsule.m_Radius, 0.0f);
 
-    DWF_Math::Vector3F result  = invDir.Normalize() * m_Capsule.m_Radius;
-    result.m_Y                += (dir.m_Y > 0.0f) ? (m_Capsule.m_Top.m_Y - m_Capsule.m_Radius) : (m_Capsule.m_Bottom.m_Y + m_Capsule.m_Radius);
+    // move to real world coordinates (with rotation and position)
+    DWF_Math::Vector3F worldTop    = m_MatRS.Transform(localTop)    + m_Pos;
+    DWF_Math::Vector3F worldBottom = m_MatRS.Transform(localBottom) + m_Pos;
 
-    // convert support to world space
-    return m_MatRS.Transform(result) + m_Pos;
+    // compare which of the 2 center is the farthest in the 'dir' direction (scalar product)
+    DWF_Math::Vector3F bestCenter = (worldTop.Dot(dir) > worldBottom.Dot(dir)) ? worldTop : worldBottom;
+
+    // add the sphere radius in the 'dir' direction
+    return bestCenter + (dir.Normalize() * m_Capsule.m_Radius);
 }
 //---------------------------------------------------------------------------

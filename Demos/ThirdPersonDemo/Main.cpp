@@ -467,7 +467,10 @@ void Main::OnCollision(const DWF_Scene::Scene*       pScene,
     pPOV->SetPos(pPOV->GetPos() - DWF_Math::Vector3F(mtv.m_X, 0.0f, mtv.m_Z));
 
     // also correct the collider position
-    pItem1->SetPos(pItem1->GetPos() + DWF_Math::Vector3F(mtv.m_X, 0.0f, mtv.m_Z));
+    if (pItem2->GetName() == L"scene_player_collider")
+        pItem2->SetPos(pItem2->GetPos() + DWF_Math::Vector3F(mtv.m_X, 0.0f, mtv.m_Z));
+    else
+        pItem1->SetPos(pItem1->GetPos() + DWF_Math::Vector3F(mtv.m_X, 0.0f, mtv.m_Z));
 
     // and finally, correct the cached position
     m_xPos -= mtv.m_X;
