@@ -42,12 +42,6 @@ namespace DWF_Collider
     class Cylinder_Collider : public Collider
     {
         public:
-            /*REM
-            float m_Radius = 0.0f;
-            float m_yCap   = 0.0f;
-            float m_yBase  = 0.0f;
-            */
-
             Cylinder_Collider();
 
             /**
