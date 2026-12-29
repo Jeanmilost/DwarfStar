@@ -657,18 +657,20 @@ Model* Factory::GetCapsule(float                             height,
                      const VertexFormat&                     format,
                      const VertexCulling&                    culling,
                      const Material&                         material,
-                     const VertexBuffer::ITfOnGetVertexColor fOnGetVertexColor)
+                     const VertexBuffer::ITfOnGetVertexColor fOnGetVertexColor,
+                           bool                              originAtCenter)
 {
     if (radius == 0.0f)
         return nullptr;
 
     std::unique_ptr<Mesh> pMesh = std::make_unique<Mesh>();
 
-    const float third     = 1.0f / 3.0f;
-    const float twoThirds = 2.0f / 3.0f;
+    const float third      = 1.0f / 3.0f;
+    const float twoThirds  = 2.0f / 3.0f;
+    const float halfHeight = height * 0.5f;
 
-    const DWF_Math::Vector3F capsuleTop   (0.0f, height, 0.0f);
-    const DWF_Math::Vector3F capsuleBottom(0.0f, 0.0f,   0.0f);
+    const DWF_Math::Vector3F capsuleTop   (0.0f, originAtCenter ?  halfHeight : height, 0.0f);
+    const DWF_Math::Vector3F capsuleBottom(0.0f, originAtCenter ? -halfHeight : 0.0f,   0.0f);
 
     // this capsule
     const DWF_Math::Vector3F lineDir       = (capsuleTop    - capsuleBottom).Normalize();

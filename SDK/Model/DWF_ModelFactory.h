@@ -147,6 +147,7 @@ namespace DWF_Model
             *@param culling - the mesh culling to use
             *@param material - the mesh material to use
             *@param fOnGetVertexColor - get vertex color callback function to use, nullptr if not used
+            *@param originAtCenter - if true, the capsule origin is located at the center of the capsule instead of at the bottom
             *@return model, nullptr on error
             */
             static Model* GetCapsule(float                             height,
@@ -155,7 +156,8 @@ namespace DWF_Model
                                const VertexFormat&                     format,
                                const VertexCulling&                    culling,
                                const Material&                         material,
-                               const VertexBuffer::ITfOnGetVertexColor fOnGetVertexColor = nullptr);
+                               const VertexBuffer::ITfOnGetVertexColor fOnGetVertexColor = nullptr,
+                                     bool                              originAtCenter    = false);
 
             /**
             * Gets a disk model
