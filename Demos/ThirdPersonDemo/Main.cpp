@@ -441,8 +441,8 @@ void Main::OnSceneUpdate(const DWF_Scene::Scene* pScene, double elapsedTime)
     }
 
     // calculate the next arcball position
-    pArcballItem->SetPos  (DWF_Math::Vector3F(m_xPos, -0.5f, 2.0f + m_zPos));
-    pModelItem->SetPos    (DWF_Math::Vector3F(-m_xPos, 0.0f, -2.0f - m_zPos));
+    pArcballItem->SetPos  (DWF_Math::Vector3F( m_xPos, -0.5f,  2.0f + m_zPos));
+    pModelItem->SetPos    (DWF_Math::Vector3F(-m_xPos,  0.0f, -2.0f - m_zPos));
     pModelItem->SetY      (-pArcballItem->GetY() + (float)M_PI);
     pModelCollider->SetPos(DWF_Math::Vector3F(-m_xPos, m_yPos, -2.0f - m_zPos));
 }
