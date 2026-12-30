@@ -32,6 +32,7 @@
 #include <string.h>
 
 // classes
+#include "DWF_Force.h"
 #include "DWF_Texture_OpenGL.h"
 #include "DWF_IQM.h"
 #include "DWF_Scene.h"
@@ -109,16 +110,30 @@ namespace Nebulus
             virtual void Set_OnAttachTextureFunction(ITfOnAttachTextureFunction fHandler);
 
         private:
+            /**
+            * Player directions
+            */
+            enum class IEDirection
+            {
+                IE_D_Left = 0,
+                IE_D_Right
+            };
+
+            DWF_Physics::Force         m_Force;
+            IEDirection                m_Direction                = IEDirection::IE_D_Left;
             float                      m_xPos                     = 0.0f;
-            float                      m_yPos                     = 2.0f;
+            float                      m_yPos                     = 1.5f;
             float                      m_zPos                     = 0.0f;
-            float                      m_Distance                 = 1.4f;
+            float                      m_Distance                 = 1.5f;
             float                      m_Angle                    = 0.0f;
-            float                      m_Gravity                  = 0.0025f;
             float                      m_Velocity                 = 0.001f;
+            float                      m_RotationVelocity         = 0.075f;
             float                      m_WalkOffset               = 1.0f;
             float                      m_PlayerShift              = 0.25f;
+            float                      m_MaxCorrectionY           = 0.0f;
             bool                       m_Walking                  = false;
+            bool                       m_Turning                  = false;
+            bool                       m_OnGround                 = false;
             ITfOnAttachTextureFunction m_fOnAttachTextureFunction = nullptr;
 
             /**

@@ -118,7 +118,7 @@ bool Player::Load(const std::shared_ptr<DWF_Renderer::Shader>& pModelShader,
     std::unique_ptr<DWF_Scene::SceneItem_AnimAsset> pAnim = std::make_unique<DWF_Scene::SceneItem_AnimAsset>(L"scene_player_model");
     pAnim->SetStatic(true);
     pAnim->SetShader(pModelShader);
-    pAnim->SetPos(DWF_Math::Vector3F(m_xPos - m_Distance, m_yPos - 0.25f, m_zPos));
+    pAnim->SetPos(DWF_Math::Vector3F(m_xPos - m_Distance, m_yPos, m_zPos));
     pAnim->SetRoll(-(float)M_PI / 2.0f);
     pAnim->SetPitch((float)M_PI);
     pAnim->SetYaw(0.0f);
@@ -153,8 +153,18 @@ bool Player::Load(const std::shared_ptr<DWF_Renderer::Shader>& pModelShader,
     mat.m_Color.m_R = 0.0f;
     mat.m_Color.m_A = 1.0f;
 
+    const float capsuleRadius = 0.125f;
+    const float capsuleHeight = 0.3f;
+
     // create the player capsule
-    std::shared_ptr<DWF_Model::Model> pPlayerCapsule(DWF_Model::Factory::GetCapsule(0.15f, 0.15f, 15.0f, vf, vc, mat));
+    std::shared_ptr<DWF_Model::Model> pPlayerCapsule(DWF_Model::Factory::GetCapsule(capsuleHeight,
+                                                                                    capsuleRadius,
+                                                                                    15.0f,
+                                                                                    vf,
+                                                                                    vc,
+                                                                                    mat,
+                                                                                    nullptr,
+                                                                                    true));
 
     // create the capsule model item
     std::unique_ptr<DWF_Scene::SceneItem_Model> pModel = std::make_unique<DWF_Scene::SceneItem_Model>(L"scene_player_collider");
@@ -162,7 +172,7 @@ bool Player::Load(const std::shared_ptr<DWF_Renderer::Shader>& pModelShader,
     pModel->SetVisible(false);
     pModel->SetModel(pPlayerCapsule);
     pModel->SetShader(pColliderShader);
-    pModel->SetPos(DWF_Math::Vector3F(m_xPos - m_Distance, m_yPos - 0.25f, m_zPos));
+    pModel->SetPos(DWF_Math::Vector3F(m_xPos - m_Distance, m_yPos, m_zPos));
     pModel->SetRoll(0.0f);
     pModel->SetPitch(0.0f);
     pModel->SetYaw(0.0f);
@@ -170,7 +180,7 @@ bool Player::Load(const std::shared_ptr<DWF_Renderer::Shader>& pModelShader,
 
     // create the player collider
     std::unique_ptr<DWF_Collider::Capsule_Collider> pPlayerCollider = std::make_unique<DWF_Collider::Capsule_Collider>();
-    pPlayerCollider->SetCapsule(0.15f, 0.15f, 0.0f, true);
+    pPlayerCollider->SetCapsule(capsuleRadius, capsuleHeight * 0.5f, -capsuleHeight * 0.5f, false);
     pModel->AddCollider(pPlayerCollider.get());
     pPlayerCollider.release();
 
@@ -206,42 +216,104 @@ void Player::Animate(const DWF_Scene::Scene* pScene, double elapsedTime)
     if (!pArcballItem || !pModelItem || !pModelCollider || !pSoundItem)
         return;
 
-    // left (or "A") or right (or "D") key pressed?
-    if ((::GetKeyState(VK_LEFT) & 0x8000) || (::GetKeyState(65) & 0x8000))
+    m_MaxCorrectionY = 0.0f;
+
+    // is player not turning?
+    if (!m_Turning)
     {
-        m_Walking    = true;
-        m_WalkOffset = 1.0f;
+        // left (or "A") or right (or "D") key pressed?
+        if ((::GetKeyState(VK_LEFT) & 0x8000) || (::GetKeyState(65) & 0x8000))
+        {
+            // is player walking to the same direction?
+            if (m_Direction == IEDirection::IE_D_Left)
+            {
+                // yes, continue to walk
+                m_Walking    = true;
+                m_WalkOffset = 1.0f;
+            }
+            else
+            {
+                // no, turn the player
+                m_Turning = true;
+                m_Walking = false;
+            }
+        }
+        else
+        if ((::GetKeyState(VK_RIGHT) & 0x8000) || (::GetKeyState(68) & 0x8000))
+        {
+            // is player walking to the same direction?
+            if (m_Direction == IEDirection::IE_D_Right)
+            {
+                // yes, continue to walk
+                m_Walking    =  true;
+                m_WalkOffset = -1.0f;
+            }
+            else
+            {
+                // no, turn the player
+                m_Turning = true;
+                m_Walking = false;
+            }
+        }
+        else
+            m_Walking = false;
+
+        // walking, not jumping or falling, and up (or "W") key pressed?
+        if (m_Walking && m_OnGround && (::GetKeyState(VK_UP) & 0x8000) || (::GetKeyState(87) & 0x8000))
+            m_Force.Add(DWF_Math::Vector3F(0.0f, 0.1f, 0.0f));
+    }
+
+    // update gravity and friction depending on time
+    m_Force.SetGravity (0.0025f * (float)elapsedTime);
+    m_Force.SetFriction(0.0003f * (float)elapsedTime);
+
+    // calculate the resulting force
+    const DWF_Math::Vector3F force = m_Force.Calculate();
+
+    // apply it to the player position
+    m_yPos += force.m_Y;
+
+    // is player turning or walking?
+    if (m_Turning)
+    {
+        // rotate the player to the new direction
+        switch (m_Direction)
+        {
+            case IEDirection::IE_D_Left:
+                m_WalkOffset -= m_RotationVelocity;
+
+                // rotation end reached?
+                if (m_WalkOffset <= -1.0f)
+                {
+                    m_WalkOffset = -1.0f;
+                    m_Direction  =  IEDirection::IE_D_Right;
+                    m_Turning    = false;
+                }
+
+                break;
+
+            case IEDirection::IE_D_Right:
+                m_WalkOffset += m_RotationVelocity;
+
+                // rotation end reached?
+                if (m_WalkOffset >= 1.0f)
+                {
+                    m_WalkOffset = 1.0f;
+                    m_Direction  = IEDirection::IE_D_Left;
+                    m_Turning    = false;
+                }
+
+                break;
+        }
+
+        // play the idle animation, if still not running
+        if (pModelItem->GetSelectedAnim() != 0)
+            pModelItem->SelectAnim(0);
+
+        // stop the walk sound
+        pSoundItem->GetSound()->Stop();
     }
     else
-    if ((::GetKeyState(VK_RIGHT) & 0x8000) || (::GetKeyState(68) & 0x8000))
-    {
-        m_Walking    =  true;
-        m_WalkOffset = -1.0f;
-    }
-    else
-        m_Walking = false;
-
-    // set the camera position
-    pArcballItem->SetPos(DWF_Math::Vector3F(m_xPos, -m_yPos, m_zPos));
-    pArcballItem->SetY(m_Angle);
-
-    // calculate the player position
-    const float x = m_xPos - (m_Distance * std::sinf(m_Angle));
-    const float y = m_yPos -  m_PlayerShift;
-    const float z = m_zPos + (m_Distance * std::cosf(m_Angle));
-
-    // set the player position
-    pModelItem->SetPos(DWF_Math::Vector3F(x, y + 0.022f, z));
-    pModelItem->SetPitch(-m_Angle - ((float)M_PI / 2.0f) * m_WalkOffset);
-
-    // set the player collider position
-    pModelCollider->SetPos(DWF_Math::Vector3F(x, y, z));
-    pModelCollider->SetPitch(-m_Angle - ((float)M_PI / 2.0f) * m_WalkOffset);
-
-    // apply the gravity to the player
-    m_yPos -= m_Gravity * (float)elapsedTime;
-
-    // is player walking?
     if (m_Walking)
     {
         // calculate the next position
@@ -264,6 +336,25 @@ void Player::Animate(const DWF_Scene::Scene* pScene, double elapsedTime)
         // stop the walk sound
         pSoundItem->GetSound()->Stop();
     }
+
+    // set the camera position
+    pArcballItem->SetPos(DWF_Math::Vector3F(m_xPos, -m_yPos, m_zPos));
+    pArcballItem->SetY(m_Angle);
+
+    // calculate the player position
+    const float x = m_xPos - (m_Distance * std::sinf(m_Angle));
+    const float y = m_yPos -  m_PlayerShift;
+    const float z = m_zPos + (m_Distance * std::cosf(m_Angle));
+
+    // set the player position
+    pModelItem->SetPos(DWF_Math::Vector3F(x, y, z));
+    pModelItem->SetPitch(-m_Angle - ((float)M_PI / 2.0f) * m_WalkOffset);
+
+    // set the player collider position
+    pModelCollider->SetPos(DWF_Math::Vector3F(x, y, z));
+    pModelCollider->SetPitch(-m_Angle - ((float)M_PI / 2.0f) * m_WalkOffset);
+
+    m_OnGround = false;
 }
 //------------------------------------------------------------------------------
 void Player::ApplyCollision(const DWF_Scene::Scene*       pScene,
@@ -273,37 +364,41 @@ void Player::ApplyCollision(const DWF_Scene::Scene*       pScene,
                                   DWF_Collider::Collider* pCollider2,
                             const DWF_Math::Vector3F&     mtv)
 {
-    // use the minimum translation vector to correct the cached position
-    m_yPos += mtv.m_Y;
-
     // get the point of view from the scene
     DWF_Scene::SceneItem_PointOfView* pPOV = static_cast<DWF_Scene::SceneItem_PointOfView*>(pScene->SearchItem(L"scene_arcball"));
 
     if (!pPOV)
         return;
 
-    // get the player model from the scene
-    DWF_Scene::SceneItem_AnimAsset* pPlayer = static_cast<DWF_Scene::SceneItem_AnimAsset*>(pScene->SearchItem(L"scene_player_model"));
+    // get the player model and collider from the scene
+    DWF_Scene::SceneItem_AnimAsset* pPlayer        = static_cast<DWF_Scene::SceneItem_AnimAsset*>(pScene->SearchItem(L"scene_player_model"));
+    DWF_Scene::SceneItem_Model*     pModelCollider = static_cast<DWF_Scene::SceneItem_Model*>    (pScene->SearchItem(L"scene_player_collider"));
 
-    if (!pPlayer)
+    if (!pPlayer || !pModelCollider)
         return;
 
-    DWF_Collider::Collider* pCollider;
+    // is player on the ground?
+    if (mtv.m_Y > 0.0f)
+    {
+        m_OnGround = true;
 
-    if (pItem1 == pPlayer)
-        pCollider = pCollider1;
-    else
-        pCollider = pCollider2;
+        if (mtv.m_Y > m_MaxCorrectionY)
+        {
+            const float deltaY = mtv.m_Y - m_MaxCorrectionY;
+            m_yPos            += deltaY;
+            m_MaxCorrectionY   = mtv.m_Y;
+        }
+    }
 
     // recalculate the corrected position
     const float x = m_xPos - (m_Distance * std::sinf(m_Angle));
-    const float y = m_yPos -  m_PlayerShift;
+    const float y = m_yPos - m_PlayerShift;
     const float z = m_zPos + (m_Distance * std::cosf(m_Angle));
 
-    // apply modifications to player (to avoid a parasite thrill effect)
-    pPOV->SetPos     (DWF_Math::Vector3F(m_xPos, -m_yPos,     m_zPos));
-    pPlayer->SetPos  (DWF_Math::Vector3F(x,       y + 0.022f, z));
-    pCollider->SetPos(DWF_Math::Vector3F(x,       y,          z));
+    // apply modifications to player and its collider
+    pPOV->SetPos          (DWF_Math::Vector3F(m_xPos, -m_yPos, m_zPos));
+    pPlayer->SetPos       (DWF_Math::Vector3F(x,       y,      z));
+    pModelCollider->SetPos(DWF_Math::Vector3F(x,       y,      z));
 }
 //---------------------------------------------------------------------------
 void Player::Set_OnAttachTextureFunction(ITfOnAttachTextureFunction fHandler)
